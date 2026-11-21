@@ -36,11 +36,12 @@ The marketplace works without an API key. The AI features show a "not configured
 
 ## Deploy on Render (one click)
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/kollaprudvi79-ai/Taskpilot.ai/tree/efarm)
+
 `render.yaml` is a Render Blueprint. It creates the web app and a Postgres database and connects them.
 
-1. Sign in at https://render.com with GitHub.
-2. Click **New → Blueprint**, then pick this repository and branch.
-3. When asked, paste your **ANTHROPIC_API_KEY**. It's stored in Render, not in git.
+1. Click the button above and sign in to Render with GitHub. Or open the Render dashboard, click **New → Blueprint**, and pick this repository and branch.
+3. When asked, paste your **ANTHROPIC_API_KEY** (create one at https://console.anthropic.com). It's stored in Render, not in git. You can leave it empty and add it later; everything except the AI features works without it.
 4. Click **Apply**. In a few minutes you get a live `https://efarm-xxxx.onrender.com` link.
 
 **Notes:**
