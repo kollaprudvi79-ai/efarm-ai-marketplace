@@ -374,6 +374,11 @@ def my_listings(user=Depends(current_user)):
 
 # ------------------------------------------------------------------ AI
 
+@app.get("/api/ai/status")
+def ai_status():
+    return {"enabled": ai.configured()}
+
+
 class ChatMsg(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=4000)

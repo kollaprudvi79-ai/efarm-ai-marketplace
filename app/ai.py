@@ -29,6 +29,11 @@ def client() -> anthropic.Anthropic:
     return _client
 
 
+def configured() -> bool:
+    """True when the server has Claude credentials (an API key or auth token)."""
+    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+
+
 def _call(**kwargs):
     try:
         resp = client().beta.messages.create(model=MODEL, betas=BETAS, fallbacks="default", **kwargs)

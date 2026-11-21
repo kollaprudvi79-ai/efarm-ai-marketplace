@@ -10,6 +10,7 @@ const state = {
   token: load("efarm_token"),
   user: load("efarm_user", true),
   chat: load("efarm_chat", true) || [],
+  aiEnabled: true, // replaced by /api/ai/status at startup
 };
 
 // ---------------------------------------------------------------- utils
@@ -128,7 +129,7 @@ function renderHome() {
         <p class="muted small">Rent a small plot on a real farm. The farmer grows it, you visit on weekends and take home the harvest.</p></div></a>
       <a class="pillar" href="#/market"><div class="card"><div class="emoji">🧺</div><h3>Farmer's market</h3>
         <p class="muted small">Buy rice, dal, vegetables, fruit and oils directly from the people who grow them.</p></div></a>
-      <a class="pillar" href="#/coach"><div class="card"><div class="emoji">💬</div><h3>Krishi Mitra AI</h3>
+      <a class="pillar" href="#/coach"><div class="card"><div class="emoji">💬</div><h3>Krishi Mitra AI${state.aiEnabled ? "" : ' <span class="tag amber">Coming soon</span>'}</h3>
         <p class="muted small">Ask what to grow, how to treat a pest, or "find me 2 acres near Hyderabad with a borewell" - in your language.</p></div></a>
     </div>
     <div class="section"><h2>Fresh from farmers</h2><div class="grid" id="homeProducts"></div></div>
@@ -194,7 +195,7 @@ function enquiryForm(kind, id, placeholder) {
     <p class="muted small">The owner sees your message. Phone numbers are shared only after they accept.</p>
     <textarea id="enqMsg" placeholder="${esc(placeholder)}"></textarea>
     <div class="btn-row"><button class="btn" onclick="sendEnquiry(this, '${kind}', ${id})">Send enquiry</button>
-    <a class="btn ghost" href="#/coach" onclick="closeModal()">Ask Krishi Mitra first</a></div>`;
+    ${state.aiEnabled ? `<a class="btn ghost" href="#/coach" onclick="closeModal()">Ask Krishi Mitra first</a>` : ""}</div>`;
 }
 
 async function sendEnquiry(btn, kind, id) {
@@ -318,6 +319,15 @@ const SUGGESTIONS = [
 ];
 
 function renderCoach() {
+  if (!state.aiEnabled) {
+    view.innerHTML = `<div class="card" style="max-width:560px;margin:12px auto;text-align:center">
+      <div style="font-size:2.5rem">🌾</div><h1>Krishi Mitra is coming soon</h1>
+      <p class="muted">Our AI farming assistant will answer crop, soil and pest questions in your language,
+      and help you find land and shared farms. It isn't switched on yet.</p>
+      <div class="btn-row" style="justify-content:center"><a class="btn" href="#/land">Browse land</a>
+      <a class="btn secondary" href="#/market">Visit the market</a></div></div>`;
+    return;
+  }
   view.innerHTML = `<div class="chat">
     <div class="list-item"><div><h1>Krishi Mitra 🌾</h1>
       <p class="muted small">Your AI farming friend. Ask in English, Hindi, Telugu, Tamil or any language.</p></div>
@@ -325,7 +335,7 @@ function renderCoach() {
     <div class="chat-log" id="chatLog"></div>
     <div class="suggestions" id="chatSuggest"></div>
     <form class="chat-input" id="chatForm">
-      <textarea name="q" placeholder="Ask about crops, soil, pests, or find land…" required></textarea>
+      <textarea name="q" placeholder="Ask about crops, pests, land…" required></textarea>
       <button class="btn">Send</button>
     </form></div>`;
   drawChat();
@@ -409,8 +419,8 @@ function sellFields(tab, u) {
     <div><label>Unit</label><select name="unit">${opts(["kg", "quintal", "dozen", "bunch", "litre", "piece"])}</select></div></div>
     <div class="row2"><div><label>Price (₹ per unit)</label><input name="price" type="number" min="1" required></div>
     <div><label>Quantity available</label><input name="quantity" type="number" min="0.5" step="0.5" required></div></div>
-    <button type="button" class="btn secondary small" onclick="suggestPrice(this)">✨ Suggest a fair price with AI</button>
-    <div id="priceHint"></div>
+    ${state.aiEnabled ? `<button type="button" class="btn secondary small" onclick="suggestPrice(this)">✨ Suggest a fair price with AI</button>
+    <div id="priceHint"></div>` : ""}
     ${loc}<label class="check"><input type="checkbox" name="organic"> Grown organically</label>
     <label>Description</label><textarea name="description" placeholder="Variety, harvest date, how it's grown…"></textarea>`;
 }
@@ -493,7 +503,7 @@ function enquiryRow(e, incoming) {
     actions.push(`<button class="btn small" onclick="setEnquiry(this, ${e.id}, 'accepted')">Accept</button>`,
       `<button class="btn danger small" onclick="setEnquiry(this, ${e.id}, 'declined')">Decline</button>`);
   }
-  if (e.kind === "land" && e.status === "accepted") {
+  if (e.kind === "land" && e.status === "accepted" && (state.aiEnabled || e.lease_draft)) {
     actions.push(`<button class="btn secondary small" onclick="leaseDialog(${e.id}, ${e.lease_draft ? "true" : "false"})">📝 ${e.lease_draft ? "View" : "Draft"} lease with AI</button>`);
   }
   return `<div class="card" style="margin-bottom:8px"><div class="list-item">
@@ -517,7 +527,7 @@ async function leaseDialog(id, hasDraft) {
   openModal(`<h2>Lease agreement</h2>
     <p class="muted small">Krishi Mitra drafts a plain-language lease from the listing and your enquiry. Add anything you've agreed on below.</p>
     <textarea id="leaseTerms" placeholder="e.g. Rent paid every 6 months. Tenant may install drip irrigation. 1 month deposit."></textarea>
-    <div class="btn-row"><button class="btn" id="leaseBtn">✨ ${hasDraft ? "Regenerate" : "Generate"} draft</button></div>
+    ${state.aiEnabled ? `<div class="btn-row"><button class="btn" id="leaseBtn">✨ ${hasDraft ? "Regenerate" : "Generate"} draft</button></div>` : ""}
     <div id="leaseOut"></div>`);
   const showDraft = (d) => {
     leaseDrafts[id] = d;
@@ -532,7 +542,7 @@ async function leaseDialog(id, hasDraft) {
       if (e?.lease_draft) showDraft(e.lease_draft);
     } catch {}
   }
-  $("#leaseBtn").addEventListener("click", (ev) => withBusy(ev.currentTarget, async () => {
+  $("#leaseBtn")?.addEventListener("click", (ev) => withBusy(ev.currentTarget, async () => {
     $("#leaseOut").innerHTML = `<p class="typing" style="margin-top:12px">Drafting your lease… this can take up to a minute.</p>`;
     try {
       const r = await api(`/api/enquiries/${id}/lease`, { method: "POST", body: { terms: $("#leaseTerms").value } });
@@ -582,4 +592,5 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 renderAccountBtn();
-route();
+fetch("/api/ai/status").then((r) => r.json()).then((d) => { state.aiEnabled = !!d.enabled; })
+  .catch(() => {}).finally(route);
