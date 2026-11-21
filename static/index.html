@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>eFarm – Lease land, share a farm, buy from farmers</title>
+  <meta name="description" content="Lease farmland, rent a shared farm plot, and buy produce directly from farmers.">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/" class="brand"><span class="logo">🌾</span> eFarm</a>
+    <nav class="topnav" id="topnav">
+      <a href="#/land">Land</a>
+      <a href="#/plots">Shared farms</a>
+      <a href="#/market">Market</a>
+      <a href="#/coach">Krishi Mitra</a>
+      <a href="#/sell">Sell / List</a>
+    </nav>
+    <a href="#/account" class="account-btn" id="accountBtn">Log in</a>
+  </header>
+
+  <main id="view" class="container"></main>
+
+  <nav class="bottomnav">
+    <a href="#/"><span>🏠</span>Home</a>
+    <a href="#/land"><span>🗺️</span>Land</a>
+    <a href="#/plots"><span>🌱</span>Share</a>
+    <a href="#/market"><span>🧺</span>Market</a>
+    <a href="#/coach"><span>💬</span>Ask AI</a>
+  </nav>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button class="modal-close" aria-label="Close" onclick="closeModal()">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

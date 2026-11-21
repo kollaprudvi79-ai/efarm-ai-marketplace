@@ -1,0 +1,56 @@
+# eFarm 🌾
+
+**Farm without owning land. Sell without middlemen.**
+
+eFarm is a marketplace that connects landowners, farmers and people who love farming, with an AI farming assistant built in.
+
+| Feature | What it does |
+|---|---|
+| 🗺️ **Land leasing** | Landowners list idle farmland. Anyone can browse by state, soil, water and price and send an enquiry. When the owner accepts, both sides see each other's phone numbers and can generate an AI-drafted lease agreement. |
+| 🌱 **Shared farming** | Farmers offer small plots for a monthly fee. The farmer does the daily work; city members visit and take the harvest home. |
+| 🧺 **Farmer's market** | Farmers sell produce directly to buyers (cash or UPI on delivery). Orders go placed → confirmed → delivered, and stock is tracked. |
+| 💬 **Krishi Mitra AI** | A farming assistant that answers in the user's language (English, Hindi, Telugu, Tamil…). It suggests crops by soil, season and state, diagnoses pests, searches live eFarm listings ("find me land under ₹20k with a borewell"), and uses web search for things that change, like mandi prices and government schemes. |
+| ✨ **AI helpers** | Lease agreement drafting and fair-price suggestions for produce listings. |
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python seed.py
+```
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...
+```
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+Open http://localhost:8000. Running `seed.py` loads demo data. Demo login: phone `9000000001` (landowner) or `9000000002` (farmer), password `demo1234`.
+
+The marketplace works without an API key. The AI features show a "not configured" message until `ANTHROPIC_API_KEY` is set.
+
+## How it's built
+
+- `app/main.py`: FastAPI REST API (auth, land, plots, products, enquiries, orders, AI endpoints)
+- `app/db.py`: SQLite schema and search queries, shared by the API and the AI agent's tools
+- `app/ai.py`: Claude integration
+  - **Krishi Mitra agent**: a tool-use loop with `search_land`, `search_plots` and `search_products` (strict schemas, querying the real database) plus server-side web search
+  - **Lease drafting**: produces a plain-language agreement with a disclaimer that it must be reviewed by a local lawyer
+  - **Price suggestion**: returns structured output validated with Pydantic
+  - Uses `claude-opus-5-5` with adaptive thinking and server-side refusal fallback. Change the model with `EFARM_MODEL`.
+- `static/`: a mobile-first single-page frontend with no build step
+
+## Roadmap to a real business
+
+1. **Launch in one district.** Onboard 20–30 landowners and farmers in person, since marketplaces need both sides.
+2. **Trust:** verify land records (e.g. Dharani / Bhoomi / 7-12 extracts), KYC through Aadhaar or DigiLocker, ratings and reviews.
+3. **Payments:** UPI via Razorpay or Cashfree, with escrow for lease deposits. Platform fee: 5–10% on produce, 1 month's commission on leases.
+4. **Voice and vernacular:** WhatsApp bot and voice input for Krishi Mitra (many farmers prefer voice to typing).
+5. **Photo diagnosis:** upload a leaf photo for a pest or disease diagnosis.
+6. **Legal:** state-specific lease templates (tenancy laws differ by state; Model Agricultural Land Leasing Act 2016), and stamp-paper and registration guidance.
+7. **Production hardening:** Postgres, OTP login, image uploads, rate limiting, admin moderation.
