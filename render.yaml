@@ -1,0 +1,30 @@
+# Render Blueprint: creates the eFarm web app and its Postgres database.
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repository and branch.
+services:
+  - type: web
+    name: efarm
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # Creates tables on first start; loads demo listings only while SEED_DEMO=true.
+    startCommand: python seed.py --if-enabled && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL
+        fromDatabase:
+          name: efarm-db
+          property: connectionString
+      # Demo accounts (password demo1234) and sample listings. Set to "false" before real launch.
+      - key: SEED_DEMO
+        value: "true"
+      # Your Claude API key; Render asks for it during setup and never stores it in git.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+databases:
+  - name: efarm-db
+    plan: free
+    databaseName: efarm
+    user: efarm

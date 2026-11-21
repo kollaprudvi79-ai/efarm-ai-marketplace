@@ -1,10 +1,20 @@
-"""SQLite storage for the e-farming marketplace."""
+"""Storage for the e-farming marketplace.
+
+Uses Postgres when DATABASE_URL is set (production, e.g. Render) and a local SQLite
+file otherwise (development). SQL is written once with `?` placeholders; the Postgres
+connection wrapper translates the few dialect differences.
+"""
 import hashlib
 import os
+import re
 import secrets
 import sqlite3
 from pathlib import Path
 
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
+if DATABASE_URL.startswith("postgres://"):  # some hosts still hand out the old scheme
+    DATABASE_URL = "postgresql://" + DATABASE_URL[len("postgres://"):]
+USE_PG = DATABASE_URL.startswith("postgresql://")
 DB_PATH = Path(os.environ.get("EFARM_DB", Path(__file__).resolve().parent.parent / "efarm.db"))
 
 SCHEMA = """
@@ -93,8 +103,67 @@ CREATE TABLE IF NOT EXISTS orders (
 """
 
 
-def connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH)
+def _pg_schema(sql: str) -> str:
+    sql = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+    sql = sql.replace(" REAL ", " DOUBLE PRECISION ")
+    return sql.replace("DEFAULT CURRENT_TIMESTAMP", "DEFAULT (to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'))")
+
+
+class _PgResult:
+    def __init__(self, cur, lastrowid=None):
+        self._cur, self.lastrowid = cur, lastrowid
+
+    def fetchone(self):
+        return self._cur.fetchone()
+
+    def fetchall(self):
+        return self._cur.fetchall()
+
+
+class _PgConnection:
+    """Gives a psycopg connection the small slice of the sqlite3 API this app uses."""
+
+    _INSERT_WITH_ID = re.compile(r"^\s*INSERT\s+INTO\s+(users|land|plots|products|enquiries|orders)\b", re.I)
+
+    def __init__(self):
+        import psycopg
+        from psycopg.rows import dict_row
+        self._conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+
+    def execute(self, sql: str, args=()):
+        sql = sql.replace("?", "%s").replace(" LIKE ", " ILIKE ")
+        if self._INSERT_WITH_ID.match(sql):
+            cur = self._conn.execute(sql + " RETURNING id", args)
+            return _PgResult(cur, cur.fetchone()["id"])
+        return _PgResult(self._conn.execute(sql, args))
+
+    def executescript(self, script: str):
+        self._conn.execute(script)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, *_):
+        if exc_type:
+            self._conn.rollback()
+        else:
+            self._conn.commit()
+        self._conn.close()
+
+
+class _SqliteConnection(sqlite3.Connection):
+    """sqlite3 connection that also closes (not just commits) at the end of a `with` block."""
+
+    def __exit__(self, *exc):
+        result = super().__exit__(*exc)
+        self.close()
+        return result
+
+
+def connect():
+    if USE_PG:
+        return _PgConnection()
+    conn = sqlite3.connect(DB_PATH, factory=_SqliteConnection)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
@@ -102,7 +171,7 @@ def connect() -> sqlite3.Connection:
 
 def init_db() -> None:
     with connect() as conn:
-        conn.executescript(SCHEMA)
+        conn.executescript(_pg_schema(SCHEMA) if USE_PG else SCHEMA)
 
 
 def rows(cur) -> list[dict]:

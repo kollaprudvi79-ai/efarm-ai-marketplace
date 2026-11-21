@@ -1,4 +1,12 @@
-"""Load demo users and listings so the app doesn't start empty. Run: python seed.py"""
+"""Load demo users and listings so the app doesn't start empty.
+
+Run: python seed.py
+On a server, the start command runs this only when SEED_DEMO=true (see render.yaml).
+It does nothing if the database already has users, so it is safe to run on every start.
+"""
+import os
+import sys
+
 from app import db
 
 USERS = [  # name, phone, role, state, district
@@ -47,7 +55,7 @@ PRODUCTS = [  # farmer idx, name, category, unit, price, qty, state, district, o
 def main():
     db.init_db()
     with db.connect() as conn:
-        if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]:
+        if conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]:
             print("Database already has data; skipping seed.")
             return
         ids = []
@@ -70,4 +78,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--if-enabled" in sys.argv and os.environ.get("SEED_DEMO", "").lower() != "true":
+        db.init_db()
+        print("SEED_DEMO is not 'true'; skipping demo data.")
+    else:
+        main()

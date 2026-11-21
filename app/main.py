@@ -18,6 +18,13 @@ def _startup():
     db.init_db()
 
 
+@app.get("/api/health")
+def health():
+    with db.connect() as conn:
+        conn.execute("SELECT 1").fetchone()
+    return {"ok": True, "database": "postgres" if db.USE_PG else "sqlite"}
+
+
 # ------------------------------------------------------------------ auth
 
 def current_user(authorization: str = Header(default="")) -> dict:

@@ -34,10 +34,24 @@ Open http://localhost:8000. Running `seed.py` loads demo data. Demo login: phone
 
 The marketplace works without an API key. The AI features show a "not configured" message until `ANTHROPIC_API_KEY` is set.
 
+## Deploy on Render (one click)
+
+`render.yaml` is a Render Blueprint. It creates the web app and a Postgres database and connects them.
+
+1. Sign in at https://render.com with GitHub.
+2. Click **New → Blueprint**, then pick this repository and branch.
+3. When asked, paste your **ANTHROPIC_API_KEY**. It's stored in Render, not in git.
+4. Click **Apply**. In a few minutes you get a live `https://efarm-xxxx.onrender.com` link.
+
+**Notes:**
+- `SEED_DEMO=true` loads demo accounts and listings on the first start. Before real users arrive, set it to `false` in Render → efarm → Environment. Otherwise anyone can log in with the demo password.
+- Free tier limits: the web app sleeps after about 15 minutes idle, so the first visit after that takes 30–60 seconds. Render's free Postgres databases expire after a limited time; check Render's current free-tier terms. Upgrade the database to a paid plan before launch so data is kept.
+- Local development needs no setup: without `DATABASE_URL`, the app uses a SQLite file (`efarm.db`).
+
 ## How it's built
 
 - `app/main.py`: FastAPI REST API (auth, land, plots, products, enquiries, orders, AI endpoints)
-- `app/db.py`: SQLite schema and search queries, shared by the API and the AI agent's tools
+- `app/db.py`: schema and search queries, shared by the API and the AI agent's tools. Uses Postgres when `DATABASE_URL` is set, otherwise SQLite
 - `app/ai.py`: Claude integration
   - **Krishi Mitra agent**: a tool-use loop with `search_land`, `search_plots` and `search_products` (strict schemas, querying the real database) plus server-side web search
   - **Lease drafting**: produces a plain-language agreement with a disclaimer that it must be reviewed by a local lawyer
@@ -53,4 +67,4 @@ The marketplace works without an API key. The AI features show a "not configured
 4. **Voice and vernacular:** WhatsApp bot and voice input for Krishi Mitra (many farmers prefer voice to typing).
 5. **Photo diagnosis:** upload a leaf photo for a pest or disease diagnosis.
 6. **Legal:** state-specific lease templates (tenancy laws differ by state; Model Agricultural Land Leasing Act 2016), and stamp-paper and registration guidance.
-7. **Production hardening:** Postgres, OTP login, image uploads, rate limiting, admin moderation.
+7. **Production hardening:** OTP login, image uploads, rate limiting, admin moderation.
